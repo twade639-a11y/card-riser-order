@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Print Order Request</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0e12;
+      --surface: #17171e;
+      --border: #2a2a36;
+      --accent: #7c5cfc;
+      --accent-glow: rgba(124, 92, 252, 0.25);
+      --text: #f0f0f5;
+      --muted: #8888a0;
+      --success: #22c55e;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      padding: 0 0 60px;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #1a1030 0%, #0e0e12 60%);
+      border-bottom: 1px solid var(--border);
+      padding: 32px 24px 28px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header::before {
+      content: '';
+      position: absolute;
+      top: -60px; left: 50%;
+      transform: translateX(-50%);
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, rgba(124,92,252,0.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .header-icon {
+      font-size: 2.4rem;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .header h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .header p {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    /* Form container */
+    .form-wrap {
+      max-width: 520px;
+      margin: 28px auto 0;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 20px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 18px;
+    }
+
+    .field { margin-bottom: 18px; }
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 7px;
+    }
+
+    label .req { color: var(--accent); margin-left: 2px; }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 1rem;
+      padding: 13px 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%238888a0' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 40px;
+    }
+
+    input::placeholder, textarea::placeholder { color: var(--muted); }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    textarea { resize: vertical; min-height: 100px; line-height: 1.5; }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 5px;
+      line-height: 1.4;
+    }
+
+    /* Radio / checkbox groups */
+    .choice-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .choice-group input[type="radio"],
+    .choice-group input[type="checkbox"] { display: none; }
+
+    .choice-group label {
+      margin: 0;
+      cursor: pointer;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .choice-group input:checked + label {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* Submit */
+    .submit-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      padding: 16px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      letter-spacing: 0.01em;
+      margin-top: 8px;
+    }
+
+    .submit-btn:active { transform: scale(0.98); }
+    .submit-btn:hover { opacity: 0.9; }
+
+    /* Success */
+    .success-screen {
+      display: none;
+      text-align: center;
+      padding: 48px 24px;
+    }
+
+    .success-screen.show { display: block; }
+    .form-wrap.hidden { display: none; }
+
+    .check-circle {
+      width: 72px; height: 72px;
+      background: rgba(34,197,94,0.15);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px;
+      font-size: 2rem;
+    }
+
+    .success-screen h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .success-screen p { color: var(--muted); line-height: 1.6; }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 32px;
+      padding: 0 16px;
+    }
+
+    /* Measure alert */
+    .measure-alert {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: rgba(124, 92, 252, 0.1);
+      border: 1px solid rgba(124, 92, 252, 0.35);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 20px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--text);
+    }
+    .measure-icon { font-size: 1.3rem; flex-shrink: 0; margin-top: 1px; }
+    .measure-alert strong { display: block; margin-bottom: 3px; font-weight: 600; }
+
+    /* Dimension row */
+    .dim-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+    .dim-row .field { margin-bottom: 0; }
+
+    input[type="number"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 1rem;
+      padding: 13px 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    /* Orientation pills with diagram */
+    .orient-group { gap: 12px; }
+
+    .orient-group > input[type="radio"] + label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 20px;
+      flex: 1;
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .orient-label span:not(.orient-diagram):not(.orient-sub):not(.diag-box) {
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .orient-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .orient-group input:checked + label .orient-sub { color: #a89ee0; }
+
+    .orient-diagram {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 60px;
+      height: 44px;
+    }
+
+    .diag-box {
+      display: block;
+      background: transparent;
+      border: 2px solid var(--muted);
+      border-radius: 3px;
+      transition: border-color 0.15s;
+    }
+
+    .horiz-diag .diag-box { width: 52px; height: 30px; }
+    .vert-diag .diag-box  { width: 30px; height: 44px; }
+
+    .choice-group input:checked + .orient-label .diag-box { border-color: var(--accent); }
+
+    /* Custom spacing 2-col grid */
+    .custom-spacing-fields .dim-row {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    @media (max-width: 400px) {
+      .header h1 { font-size: 1.4rem; }
+      .card { padding: 20px 16px; }
+      .dim-row { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <span class="header-icon">🖨️</span>
+  <h1>Card Riser Order Request</h1>
+  <p>Custom 3D printed card risers for display cases.<br>Fill out the form and we'll quote you within 24–48 hours.</p>
+</div>
+
+<!-- SUCCESS SCREEN -->
+<div class="success-screen" id="successScreen">
+  <div class="check-circle">✅</div>
+  <h2>Request Received!</h2>
+  <p>Thanks — we'll review your order and reach out<br>with pricing and a timeline shortly.</p>
+</div>
+
+<!-- FORM -->
+<div class="form-wrap" id="formWrap">
+  <!--
+    SETUP INSTRUCTIONS:
+    1. Go to https://formspree.io and create a free account
+    2. Create a new form and add both email addresses
+    3. Replace "YOUR_FORM_ID" below with your actual Formspree form ID
+    Example: action="https://formspree.io/f/xabc1234"
+  -->
+  <form id="orderForm" action="https://formspree.io/f/xaqzjzny" method="POST">
+
+    <!-- Contact Info -->
+    <div class="card">
+      <div class="card-title">Contact Info</div>
+
+      <div class="field">
+        <label for="name">Full Name <span class="req">*</span></label>
+        <input type="text" id="name" name="name" placeholder="Jane Smith" required />
+      </div>
+
+      <div class="field">
+        <label for="email">Email Address <span class="req">*</span></label>
+        <input type="email" id="email" name="email" placeholder="jane@example.com" required />
+      </div>
+
+      <div class="field">
+        <label for="phone">Phone Number</label>
+        <input type="tel" id="phone" name="phone" placeholder="(555) 000-0000" />
+      </div>
+    </div>
+
+    <!-- Case Dimensions -->
+    <div class="card">
+      <div class="card-title">Case Interior Dimensions</div>
+
+      <div class="measure-alert">
+        <span class="measure-icon">📏</span>
+        <div>
+          <strong>Please measure your case's interior</strong> — don't estimate. Many cases have foam inserts, acrylic lid supports, or internal lips that reduce the usable space. Measure wall-to-wall on the inside.
+        </div>
+      </div>
+
+      <div class="dim-row">
+        <div class="field">
+          <label for="dim-width">Width (in) <span class="req">*</span></label>
+          <input type="number" id="dim-width" name="case_width_in" placeholder='e.g. 12.5' step="0.125" min="0.5" required />
+        </div>
+        <div class="field">
+          <label for="dim-height">Height (in) <span class="req">*</span></label>
+          <input type="number" id="dim-height" name="case_height_in" placeholder='e.g. 9.0' step="0.125" min="0.5" required />
+        </div>
+        <div class="field">
+          <label for="dim-depth">Depth (in) <span class="req">*</span></label>
+          <input type="number" id="dim-depth" name="case_depth_in" placeholder='e.g. 2.0' step="0.125" min="0.25" required />
+        </div>
+      </div>
+      <p class="hint">Measure to the nearest ⅛". Width = left-to-right interior. Height = top-to-bottom interior. Depth = front-to-back interior.</p>
+    </div>
+
+    <!-- Orientation -->
+    <div class="card">
+      <div class="card-title">Display Orientation</div>
+      <div class="field">
+        <label>How will the case be displayed? <span class="req">*</span></label>
+        <div class="choice-group orient-group">
+          <input type="radio" name="orientation" id="or-horiz" value="Horizontal (longest side left-to-right)" required />
+          <label for="or-horiz" class="orient-label">
+            <span class="orient-diagram horiz-diag">
+              <span class="diag-box"></span>
+            </span>
+            <span>Horizontal</span>
+            <span class="orient-sub">Longest side left → right</span>
+          </label>
+
+          <input type="radio" name="orientation" id="or-vert" value="Vertical (longest side top-to-bottom)" />
+          <label for="or-vert" class="orient-label">
+            <span class="orient-diagram vert-diag">
+              <span class="diag-box"></span>
+            </span>
+            <span>Vertical</span>
+            <span class="orient-sub">Longest side top → bottom</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Spacing -->
+    <div class="card">
+      <div class="card-title">Card Riser Spacing</div>
+      <div class="field">
+        <label>Margin around the riser <span class="req">*</span></label>
+        <div class="choice-group">
+          <input type="radio" name="spacing_type" id="sp-standard" value="Standard (1&quot; all sides)" checked />
+          <label for="sp-standard">Standard — 1" all sides</label>
+
+          <input type="radio" name="spacing_type" id="sp-custom" value="Custom" />
+          <label for="sp-custom">Custom spacing</label>
+        </div>
+        <p class="hint">Standard 1" margins fit most cases. Choose custom if you need tighter fit or specific padding.</p>
+      </div>
+
+      <div class="field custom-spacing-fields" id="customSpacingFields" style="display:none;">
+        <div class="dim-row">
+          <div class="field">
+            <label for="sp-top">Top (in)</label>
+            <input type="number" id="sp-top" name="spacing_top_in" placeholder="1.0" step="0.125" min="0" />
+          </div>
+          <div class="field">
+            <label for="sp-bottom">Bottom (in)</label>
+            <input type="number" id="sp-bottom" name="spacing_bottom_in" placeholder="1.0" step="0.125" min="0" />
+          </div>
+        </div>
+        <div class="dim-row">
+          <div class="field">
+            <label for="sp-left">Left (in)</label>
+            <input type="number" id="sp-left" name="spacing_left_in" placeholder="1.0" step="0.125" min="0" />
+          </div>
+          <div class="field">
+            <label for="sp-right">Right (in)</label>
+            <input type="number" id="sp-right" name="spacing_right_in" placeholder="1.0" step="0.125" min="0" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Print Options -->
+    <div class="card">
+      <div class="card-title">Print Options</div>
+
+      <div class="field">
+        <label for="color">Color</label>
+        <input type="text" id="color" name="color" placeholder="e.g. Black, White, or we pick" />
+      </div>
+
+      <div class="field">
+        <label for="quantity">Quantity <span class="req">*</span></label>
+        <select id="quantity" name="quantity" required>
+          <option value="">Select quantity</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3–5">3–5</option>
+          <option value="6–10">6–10</option>
+          <option value="10+">10+</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Delivery & Timeline -->
+    <div class="card">
+      <div class="card-title">Delivery &amp; Timeline</div>
+
+      <div class="field">
+        <label>Pickup or Shipping?</label>
+        <div class="choice-group">
+          <input type="radio" name="delivery" id="del-pickup" value="Local pickup" checked />
+          <label for="del-pickup">Local Pickup</label>
+
+          <input type="radio" name="delivery" id="del-ship" value="Ship to me" />
+          <label for="del-ship">Ship to Me</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Timeline</label>
+        <div class="choice-group">
+          <input type="radio" name="timeline" id="tl-flex" value="Flexible" checked />
+          <label for="tl-flex">Flexible</label>
+
+          <input type="radio" name="timeline" id="tl-week" value="Within 1 week" />
+          <label for="tl-week">Within 1 week</label>
+
+          <input type="radio" name="timeline" id="tl-urgent" value="ASAP" />
+          <label for="tl-urgent">ASAP</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Extra Notes -->
+    <div class="card">
+      <div class="card-title">Anything Else?</div>
+      <div class="field">
+        <label for="notes">Additional Notes</label>
+        <textarea id="notes" name="notes" placeholder="Budget constraints, reference images, special requests..."></textarea>
+      </div>
+    </div>
+
+    <button type="submit" class="submit-btn">Submit Order Request →</button>
+
+  </form>
+
+  <p class="footer">We'll follow up via email within 24–48 hours.</p>
+</div>
+
+<script>
+  // Custom spacing toggle
+  const spStandard = document.getElementById('sp-standard');
+  const spCustom = document.getElementById('sp-custom');
+  const customFields = document.getElementById('customSpacingFields');
+
+  function toggleSpacing() {
+    const show = spCustom.checked;
+    customFields.style.display = show ? 'block' : 'none';
+    customFields.querySelectorAll('input[type="number"]').forEach(i => {
+      i.required = show;
+    });
+  }
+
+  spStandard.addEventListener('change', toggleSpacing);
+  spCustom.addEventListener('change', toggleSpacing);
+
+  const form = document.getElementById('orderForm');
+  const wrap = document.getElementById('formWrap');
+  const success = document.getElementById('successScreen');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('.submit-btn');
+    btn.textContent = 'Sending…';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { 'Accept': 'application/json' }
+      });
+
+      if (res.ok) {
+        wrap.classList.add('hidden');
+        success.classList.add('show');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        btn.textContent = 'Something went wrong — try again';
+        btn.disabled = false;
+      }
+    } catch {
+      btn.textContent = 'Network error — try again';
+      btn.disabled = false;
+    }
+  });
+</script>
+
+</body>
+</html>
